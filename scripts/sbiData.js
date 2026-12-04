@@ -56,6 +56,30 @@ export const KnownCreatureTypes = [
     "undead"
 ];
 
+const EquivalentSpellsSRD = new Map([
+    ["acid_arrow", "melf_s_acid_arrow"],
+    ["arcane_hand", "bigsby_s_hand"],
+    ["arcane_sword", "mordenkainen_s_sword"],
+    ["arcanist_s_magic_aura", "nystul_s magic_aura"],
+    ["black_tentacles", "evard_s_black_tentacles"],
+    ["faithful_hound", "mordenkainen_s_faithful_hound"],
+    ["floating_disk", "tenser_s_floating_disk"],
+    ["freezing_sphere", "otiluke_s_freezing_sphere"],
+    ["hideous_laughter", "tasha_s_hideous_laughter"],
+    ["instant_summons", "drawmij_s_instant_summons"],
+    ["irresistible_dance", "otto_s_irresistable_dance"],
+    ["magnificent_mansion", "mordenkainen_s_magnificent_mansion"],
+    ["private_sanctum", "mordenkainen_s_private_sanctum"],
+    ["resilient_sphere", "otiluke_s_resilient_sphere"],
+    ["secret_chest", "leomund_s_secret_chest"],
+    ["telepathic_bond", "rary_s_telepathic_bond"],
+    ["tiny_hut", "leomund_s_tiny_hut"],
+]);
+export const EquivalentSpells = EquivalentSpellsSRD.entries().reduce((map, entry) => {
+    map.set(entry[1], entry[0]);
+    return map;
+}, EquivalentSpellsSRD);
+
 /*
 name: string
 value: object

@@ -1,4 +1,5 @@
 import { getPacks, MODULE_NAME } from "./sbiConfig.js";
+import { EquivalentSpells } from "./sbiData.js";
 
 const logPrefix = "5e Statblock Importer |";
 
@@ -39,6 +40,10 @@ export class sbiUtils {
             .filter(str => !str.startsWith("{{") && !str.startsWith("}}") && /[^\\\-\_:]*/.test(str)) // remove some other Homebrewery markdown
             .filter(str => str) // remove empty lines
             .join("\n");
+    }
+
+    static normalizeItemName(itemName) {
+        return itemName.toLowerCase().replace(/[^a-zA-Z0-9]/g, "_");
     }
 
     static getAbilityMod(abilityValue = 10) {
@@ -155,7 +160,7 @@ export class sbiUtils {
         const packs = getPacks()[type === "spell" ? "spells" : "items"].filter(p => p.active);
 
         for (const pack of packs) {
-            result = await this.getItemFromPackAsync(game.packs.get(pack.collection), itemName);
+            result = await this.getItemFromPackAsync(game.packs.get(pack.collection), itemName, type);
 
             if (result && (!type || result.type === type)) {
                 break;
@@ -165,10 +170,18 @@ export class sbiUtils {
         return result;
     }
 
-    static async getItemFromPackAsync(pack, itemName) {
+    static async getItemFromPackAsync(pack, itemName, type) {
         let result = null;
-        const normalizedName = itemName.toLowerCase().replace(/[^a-zA-Z0-9]/g, "_");
-        const item = pack.index.find(e => normalizedName === e.name.toLowerCase().replace(/[^a-zA-Z0-9]/g, "_"));
+        let normalizedName = sbiUtils.normalizeItemName(itemName);
+        let item = pack.index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
+        
+        if (!item && type === "spell") {
+            const equivalentSpellName = EquivalentSpells.get(normalizedName);
+            if (equivalentSpellName) {
+                normalizedName = sbiUtils.normalizeItemName(equivalentSpellName);
+                item = pack.index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
+            }
+        }
 
         if (item) {
             const itemDoc = await pack.getDocument(item._id);
