@@ -11,6 +11,7 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         super(options);
         this.keyupParseTimeout = null;
         this.pauseAutoParse = false;
+        this.actor = fromUuidSync(options.actor);
     }
 
     static DEFAULT_OPTIONS = {
@@ -19,7 +20,6 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         classes: ["sbi-window"],
         window: {
             resizable: true,
-            title: "5e Statblock Importer"
         },
         actions: {
             parse: sbiWindow.parse,
@@ -29,11 +29,22 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         }
     };
 
+    get title() {
+        return "5e Statblock Importer" + (this.actor ? ` - Reimport ${this.actor.name}` : "");
+    }
+
     static PARTS = {
         form: {
             template: `modules/${MODULE_NAME}/templates/sbiWindow.hbs`
         }
     };
+
+    async _prepareContext(options) {
+        const context = await super._prepareContext(options);
+        context.actor = this.actor;
+        context.sourceStatblock = this.actor?.flags[MODULE_NAME].sourceStatblock;
+        return context;
+    }
 
     static openCompendiumOptions() {
         const menu = new CompendiumOptionsMenu();
@@ -42,8 +53,8 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
     static sbiInputWindowInstance = {};
 
-    static async renderWindow() {
-        sbiWindow.sbiInputWindowInstance = new sbiWindow();
+    static async renderWindow(uuid) {
+        sbiWindow.sbiInputWindowInstance = new sbiWindow({actor: uuid});
         sbiWindow.sbiInputWindowInstance.render(true);
     }
 
@@ -92,17 +103,18 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         });
 
         const folderSelect = document.getElementById("sbi-import-select");
+        if (folderSelect) {
+            // Add a default option.
+            folderSelect.add(new Option("None", ""));
 
-        // Add a default option.
-        folderSelect.add(new Option("None", ""));
+            const actorFolders = [...game.folders]
+                .filter(f => f.type === "Actor")
+                .map(f => ({ "name": f.name, "id": f._id }));
 
-        const actorFolders = [...game.folders]
-            .filter(f => f.type === "Actor")
-            .map(f => ({ "name": f.name, "id": f._id }));
-
-        // Add the available folders.
-        for (const folder of actorFolders) {
-            folderSelect.add(new Option(folder.name, folder.id));
+            // Add the available folders.
+            for (const folder of actorFolders) {
+                folderSelect.add(new Option(folder.name, folder.id));
+            }
         }
 
         ["blur", "input", "paste"].forEach(eventType => {
@@ -113,6 +125,10 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
                 }
             });
         });
+
+        if (this.actor) {
+            sbiWindow.parse();
+        }
 
         sbiUtils.log("Listeners activated");
     }
@@ -353,11 +369,11 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     static async import() {
         sbiUtils.log("Clicked import button");
         const folderSelect = document.getElementById("sbi-import-select");
-        const selectedFolderId = folderSelect.options[folderSelect.selectedIndex].value ?? undefined;
+        const selectedFolderId = folderSelect?.options[folderSelect.selectedIndex].value ?? undefined;
         const parseResult = sbiWindow.parse();
         if (parseResult?.actor) {
             try {
-                const { actor5e, importIssues } = await parseResult.actor.createActor5e(selectedFolderId);
+                const { actor5e, importIssues } = await parseResult.actor.createActor5e(selectedFolderId, this.actor);
                 document.querySelectorAll(".sbi-issue").forEach(i => i.remove());
                 sbiWindow.processIssues(importIssues);
                 // Open the sheet.

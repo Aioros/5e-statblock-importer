@@ -32,3 +32,28 @@ Hooks.on("renderActorDirectory", (app, html, data) => {
         html.querySelector(".directory-footer").appendChild(importButton);
     }
 });
+
+Hooks.on("getHeaderControlsNPCActorSheet", (application, controls) => {
+    if (application.actor.flags[MODULE_NAME]?.sourceStatblock) {
+        controls.push({
+            label: "Reimport Statblock",
+            icon: "fa-solid fa-file-import",
+            onClick: () => {
+                sbiWindow.renderWindow(application.actor.uuid);
+            }
+        });
+    }
+});
+
+Hooks.on("getActorSheetHeaderButtons", (application, controls) => {
+    if (application.actor.flags[MODULE_NAME]?.sourceStatblock) {
+        controls.unshift({
+            label: "Reimport Statblock",
+            class: "reimport-statblock",
+            icon: "fas fa-file-import",
+            onclick: () => {
+                sbiWindow.renderWindow(application.actor.uuid);
+            }
+        });
+    }
+});

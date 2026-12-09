@@ -8,6 +8,7 @@ export class sbiActor {
 
     constructor(name) {
         this.name = name;                           // string
+        this.inputText = null;                      // string
         this.actions = [];                          // NameValueData[]
         this.armor = null;                          // ArmorData
         this.abilities = [];                        // NameValueData[]
@@ -57,6 +58,7 @@ export class sbiActor {
     }
 
     async updateActorData() {
+        this.set5eProperty(`flags.${MODULE_NAME}.sourceStatblock`, this.inputText);
         this.setAbilities();
         this.setChallenge();
         this.setInitiative();
@@ -788,7 +790,7 @@ export class sbiActor {
         }
     }
 
-    async createActor5e(selectedFolderId) {
+    async createActor5e(selectedFolderId, existingActor5e) {
 
         await this.updateActorData();
 
@@ -796,14 +798,25 @@ export class sbiActor {
         actorData.folder = selectedFolderId;
         actorData.name = this.name;
         actorData.type = "npc";
-        
-        const actor5e = await CONFIG.Actor.documentClass.create(actorData);
+
+        let actor5e = game.actors.get(existingActor5e?.id); // in case the actor has been deleted in the meantime
+        if (!actor5e) {
+            actor5e = await CONFIG.Actor.documentClass.create(actorData);
+        } else {
+            // await actor5e.update(actorData, {recursive: false});
+            // The above gives me an issue (in v13 only, not 12 or 14) with updating cast activities (see below). So we do this instead:
+            await Item.implementation.deleteDocuments([], {parent: actor5e, deleteAll: true});
+            await actor5e.update({items: actorData.items});
+            await actor5e.update({system: actorData.system}, {recursive: false});
+            await actor5e.update({flags: actorData.flags});
+        }
+
         if (actor5e) {
             await this.setSkills(actor5e);
 
             // Check if AC needs fixed (if mage armor, skip check)
             if (this.armor && !this.armor.types.includes("mage") && this.armor.ac !== actor5e.system.attributes.ac.value) {
-                actor5e.update({
+                await actor5e.update({
                     "system.attributes.ac.calc": "flat",
                     "system.attributes.ac.flat": this.armor.ac
                 });

@@ -43,6 +43,7 @@ export class sbiParser {
             
             // Assume the first line is the name.
             this.actor = new sActor(lines.shift().trim());
+            this.actor.inputText = text;
 
             // The way this works is that this goes through each line, looks for something it recognizes,
             // and then gathers up the following lines until it hits a new thing it recognizes.

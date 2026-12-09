@@ -1,4 +1,10 @@
 <form class="standard-form">
+    {{#if actor}}
+    <section id="sbi-actor" class="flexrow">
+        <img class="sbi-actor-image" src="{{actor.img}}">
+        <span class="sbi-actor-name">{{actor.name}}</span>
+    </section>
+    {{/if}}
     <section id="sbi-top">
         <div class="form-group">
             <label for="sbi-import-autoparse">Auto parse:</label>
@@ -14,11 +20,11 @@
 - You can click on the &quot;Parse&quot; button above to preview all the information that the module is able to parse from the text (the &quot;Auto Parse&quot; checkbox will automatically do that for you after every change).
 - If you need to, you can edit the text here to fix any errors. The &quot;Import&quot; button below will parse and create the actor based on the current text.
 
-Report any bugs using the module link, and add the statblock you were trying to import."></div>
+Report any bugs using the module link, and add the statblock you were trying to import.">{{#if actor}}{{sourceStatblock}}{{/if}}</div>
     <section id="sbi-issues"></section>
     <section id="sbi-bottom">
-        <span id="sbi-import-text">Folder to import to:</span>
-        <select id="sbi-import-select"></select>
-        <button id="sbi-import-button" type="button" data-action="import">Import</button>
+        {{#unless actor}}<span id="sbi-import-text">Folder to import to:</span>
+        <select id="sbi-import-select"></select>{{/unless}}
+        <button id="sbi-import-button" type="button" data-action="import">{{#unless actor}}Import{{else}}Reimport{{/unless}}</button>
     </section>
 </form>

@@ -15,6 +15,15 @@ body {
     height: 100%;
 }
 
+#sbi-actor {
+    gap: 12px;
+
+    & .sbi-actor-image {
+        width: 60px;
+        flex: 0;
+    }
+}
+
 #sbi-top label {
     flex: 0;
     flex-basis: 80px;
