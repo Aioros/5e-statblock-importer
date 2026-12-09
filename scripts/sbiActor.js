@@ -744,17 +744,7 @@ export class sbiActor {
                 actionItem.system.quantity = gearItem.value;
                 continue;
             }
-
-            let item = await sUtils.getItemFromPacksAsync(gearItem.name, "equipment");
-            if (!item) {
-                item = await sUtils.getItemFromPacksAsync(gearItem.name + " armor", "equipment");
-            }
-            if (!item) {
-                item = await sUtils.getItemFromPacksAsync(gearItem.name, "weapon");
-            }
-            if (!item) {
-                item = await sUtils.getItemFromPacksAsync(sUtils.trimStringEnd(gearItem.name, "s"), "weapon");
-            }
+            const item = await sUtils.getItemFromPacksAsync(gearItem.name, "gear");
             if (item) {
                 item.system.equipped = true;
                 item.system.proficient = true;

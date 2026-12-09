@@ -154,42 +154,44 @@ export class sbiUtils {
         return result;
     }
 
-    static async getItemFromPacksAsync(itemName, type) {
-        let result = null;
-
+    static findItemInPacks(itemName, type) {
+        let item;
+        let normalizedName = sbiUtils.normalizeItemName(itemName);
         const packs = getPacks()[type === "spell" ? "spells" : "items"].filter(p => p.active);
-
         for (const pack of packs) {
-            result = await this.getItemFromPackAsync(game.packs.get(pack.collection), itemName, type);
-
-            if (result && (!type || result.type === type)) {
+            item = game.packs.get(pack.collection).index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
+            if (!item && type === "spell") {
+                const equivalentSpellName = EquivalentSpells.get(normalizedName);
+                if (equivalentSpellName) {
+                    normalizedName = sbiUtils.normalizeItemName(equivalentSpellName);
+                    item = pack.index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
+                }
+            }
+            if (item && (!type || item.type === type)) {
                 break;
             }
         }
-
-        return result;
+        return item;
     }
 
-    static async getItemFromPackAsync(pack, itemName, type) {
-        let result = null;
-        let normalizedName = sbiUtils.normalizeItemName(itemName);
-        let item = pack.index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
-        
-        if (!item && type === "spell") {
-            const equivalentSpellName = EquivalentSpells.get(normalizedName);
-            if (equivalentSpellName) {
-                normalizedName = sbiUtils.normalizeItemName(equivalentSpellName);
-                item = pack.index.find(e => normalizedName === sbiUtils.normalizeItemName(e.name));
-            }
-        }
+    static findGearItemInPacks(itemName) {
+        const item = sbiUtils.findItemInPacks(itemName, "equipment")
+            ?? sbiUtils.findItemInPacks(itemName + " armor", "equipment")
+            ?? sbiUtils.findItemInPacks(itemName, "weapon")
+            ?? sbiUtils.findItemInPacks(sbiUtils.trimStringEnd(itemName, "s"), "weapon");
+        return item;
+    }
 
-        if (item) {
-            const itemDoc = await pack.getDocument(item._id);
-            result = itemDoc.toObject();
+    static async getItemFromPacksAsync(itemName, type) {
+        let packItem;
+        if (type === "gear") packItem = this.findGearItemInPacks(itemName);
+        else packItem = this.findItemInPacks(itemName, type);
+        if (packItem) {
+            const itemDoc = await fromUuid(packItem.uuid);
+            const result = itemDoc.toObject();
             result.sourceUuid = itemDoc.uuid;
+            return result;
         }
-
-        return result;
     }
 
     // ==========================

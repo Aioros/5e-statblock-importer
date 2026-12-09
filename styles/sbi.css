@@ -114,6 +114,29 @@ body {
     display: inline;
     text-decoration: underline;
     color: var(--matched-color);
+
+    &.content-link, &.not-found {
+        background: none;
+        border: none;
+
+        &:before {
+            font-family: var(--fa-family-classic, var(--fa-style-family-classic));
+            font-size: smaller;
+            font-weight: 900;
+            margin-right: 4px;
+        }
+
+        &.content-link:before {
+            content: "\f0f2";
+        }
+
+        &.not-found {
+            &:before {
+                content: "\f127";
+            }
+            color: rgb(156, 91, 71);
+        }
+    }
 }
 
 #sbi-input span span.matched:hover {

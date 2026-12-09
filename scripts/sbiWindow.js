@@ -209,6 +209,24 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
                     const spanStart = matchData[md].indices[0];
                     const spanEnd = matchData[md].indices[1];
 
+                    let classes = "matched";
+                    let tooltip = Blocks[block].name + ": " + sbiUtils.camelToTitleUpperIfTwoLetters(matchData[md].label);
+                    let uuid = null;
+                    if (Blocks[block].name === "Gear" && matchData[md].label === "name"
+                        || matchData[md].label === "spellName") {
+                        const itemName = line.slice(spanStart, spanEnd);
+                        let matchedItem;
+                        if (Blocks[block].name === "Gear") matchedItem = sbiUtils.findGearItemInPacks(itemName);
+                        else matchedItem = sbiUtils.findItemInPacks(itemName, "spell");
+                        if (matchedItem) {
+                            classes += " content-link";
+                            uuid = matchedItem.uuid;
+                        } else {
+                            classes += " not-found";
+                            tooltip = "No matching item found";
+                        }
+                    }
+
                     // We check if this match is inside a "previous" one, like "1st level (4 slots)" where the number of slots is inside the spell group name.
                     // We only manage one level of nesting, it should be enough.
                     const parentSpanIndex = matchData.slice(0, md).findIndex(m => m.indices[1] > spanEnd);
@@ -223,9 +241,15 @@ export class sbiWindow extends HandlebarsApplicationMixin(ApplicationV2) {
                         line = [line.slice(0, spanEnd), "</span>", line.slice(spanEnd)].join("");
                     }
 
+                    let spanHTML = `<span class="${classes}" aria-label="${tooltip}" data-tooltip="${tooltip}"`;
+                    if (uuid) {
+                        spanHTML += ` data-uuid="${uuid}"`;
+                    }
+                    spanHTML += ">";
+
                     line = [
                         line.slice(0, spanStart),
-                        `<span class="matched" data-tooltip="${Blocks[block].name + ": " + sbiUtils.camelToTitleUpperIfTwoLetters(matchData[md].label)}">`,
+                        spanHTML,
                         line.slice(spanStart)
                     ].join("").trim();
                 }
